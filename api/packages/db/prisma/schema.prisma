@@ -1,0 +1,313 @@
+// Schema do serviço de confirmação por WhatsApp do site da Cosmmus.
+//
+// As tabelas da conexão (`ConexaoWhatsappWeb`, `ChaveWhatsappWeb`) são as do
+// ERP do BR Clube (docs/WHATSAPP_WEB.md lá), sem o `tenantId`: aqui há um
+// único dono, a Cosmmus, e um único número.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Conexão do celular ------------------------------------------------------
+
+enum StatusConexaoWhatsappWeb {
+  /// Nunca conectou, ou foi desconectada de propósito (as chaves foram apagadas).
+  DESCONECTADO
+  /// Esperando alguém ler o QR code no celular.
+  AGUARDANDO_QR
+  CONECTADO
+  /// Estava conectada e caiu sem ninguém pedir — o servidor tenta voltar sozinho.
+  CAIU
+}
+
+/// O celular conectado como aparelho vinculado (o mecanismo do WhatsApp Web).
+/// Uma linha só: a conexão principal, criada na primeira subida.
+model ConexaoWhatsappWeb {
+  id            String                   @id @default(cuid())
+  rotulo        String
+  /// Preenchido quando conecta — é o número do celular que leu o QR, não um
+  /// campo digitado. Só dígitos, com DDI.
+  telefone      String?
+  /// Nome do perfil do WhatsApp do celular conectado.
+  nomePerfil    String?
+  status        StatusConexaoWhatsappWeb @default(DESCONECTADO)
+  conectadoEm   DateTime?
+  ultimaQuedaEm DateTime?
+  ultimoErro    String?
+  criadoEm      DateTime                 @default(now())
+  atualizadoEm  DateTime                 @updatedAt
+
+  chaves ChaveWhatsappWeb[]
+  envios EnvioConfirmacao[]
+
+  @@map("conexoes_whatsapp_web")
+}
+
+/// As credenciais de sessão do Baileys, uma linha por chave, cada valor
+/// **cifrado** pelo `CryptoService`. 🚨 Isto É a conta do WhatsApp.
+/// São milhares de linhas, não uma. Apagar a conexão apaga as chaves.
+model ChaveWhatsappWeb {
+  id           String   @id @default(cuid())
+  conexaoId    String
+  /// `creds`, ou `<tipo>-<id>` para as chaves do Signal.
+  chave        String
+  valorEnc     String
+  atualizadoEm DateTime @updatedAt
+
+  conexao ConexaoWhatsappWeb @relation(fields: [conexaoId], references: [id], onDelete: Cascade)
+
+  @@unique([conexaoId, chave])
+  @@map("chaves_whatsapp_web")
+}
+
+// --- Envios ------------------------------------------------------------------
+
+enum StatusEnvioConfirmacao {
+  /// Na fila, esperando a vez (ou o número reconectar).
+  PENDENTE
+  ENVIADA
+  ENTREGUE
+  LIDA
+  /// Não saiu: telefone sem WhatsApp, trava de testes, número desconectado por tempo demais.
+  FALHOU
+}
+
+enum OrigemEnvioConfirmacao {
+  /// Formulário do site concluído.
+  FORMULARIO
+  /// Botão "Enviar teste" do painel.
+  PAINEL
+}
+
+/// O texto de confirmação de um formulário, editado no painel. Sem linha, vale
+/// o texto padrão (`MENSAGENS_PADRAO` no shared); "Restaurar padrão" apaga a linha.
+/// O envio guarda o texto pronto ao entrar na fila: editar não muda o que já foi.
+model MensagemConfirmacao {
+  /// O prefixo do protocolo: COSMMUS, DIAG, COOP.
+  tipo            String   @id
+  texto           String
+  atualizadoEm    DateTime @updatedAt
+  atualizadoPorId String?
+  atualizadoPor   Usuario? @relation(fields: [atualizadoPorId], references: [id], onDelete: SetNull)
+
+  @@map("mensagens_confirmacao")
+}
+
+/// A trilha de cada mensagem: é a fila (PENDENTE → ENVIADA), o histórico do
+/// painel e a base dos limites contra abuso. Equivale ao `NotificacaoEnvio` do ERP.
+model EnvioConfirmacao {
+  id              String                 @id @default(cuid())
+  origem          OrigemEnvioConfirmacao
+  /// Nome do formulário (vem do prefixo do protocolo, nunca do navegador).
+  formulario      String?
+  /// Protocolo do formulário. Único: um formulário, uma confirmação.
+  protocolo       String?                @unique
+  /// Só dígitos, com 55.
+  destinoTelefone String
+  texto           String
+  status          StatusEnvioConfirmacao @default(PENDENTE)
+  /// O último motivo de falha — na pendente que vai tentar de novo, o da tentativa anterior.
+  erroMotivo      String?
+  /// Falhas técnicas já sofridas. Recusa definitiva (sem WhatsApp, trava) não conta: vai direto a FALHOU.
+  tentativas      Int                    @default(0)
+  /// Depois de uma falha técnica, a pendente só volta a sair a partir daqui.
+  proximaTentativaEm DateTime?
+  /// Quando entrou na fila (de novo, se reenviada). É daqui que conta a validade.
+  enfileiradoEm   DateTime               @default(now())
+  /// Id da mensagem no WhatsApp; é por ele que chegam entregue/lida.
+  idExterno       String?                @unique
+  /// Hash do IP de quem preencheu — para o limite por IP, sem guardar o IP.
+  ipHash          String?
+  conexaoId       String?
+  criadoEm        DateTime               @default(now())
+  enviadoEm       DateTime?
+  entregueEm      DateTime?
+  lidoEm          DateTime?
+  atualizadoEm    DateTime               @updatedAt
+
+  conexao ConexaoWhatsappWeb? @relation(fields: [conexaoId], references: [id], onDelete: SetNull)
+
+  @@index([status, criadoEm])
+  @@index([status, enfileiradoEm])
+  @@index([destinoTelefone, criadoEm])
+  @@index([ipHash, criadoEm])
+  @@index([criadoEm])
+  @@map("envios_confirmacao")
+}
+
+// --- Acesso à área administrativa (o modelo do ERP: docs/PERMISSOES.md e ACESSO.md lá) ---
+
+enum StatusUsuario {
+  /// Entrou com uma conta @cosmmus.com e espera um administrador aprovar. Não recebe token.
+  PENDENTE
+  ATIVO
+  /// Saiu da empresa (ou foi recusado). Não entra; o histórico continua dizendo quem fez.
+  DESATIVADO
+}
+
+/// Quem entra na área administrativa. Só com login do Google de uma conta do
+/// Workspace da Cosmmus (`ACESSO_DOMINIO`).
+model Usuario {
+  id                  String        @id @default(cuid())
+  email               String        @unique
+  nome                String
+  avatarUrl           String?
+  googleId            String?       @unique
+  /// ⚠️ Nasce `PENDENTE` quando entrou sozinha pelo domínio. Convite é aprovação
+  /// prévia: nasce `ATIVO`, com as funções do convite.
+  status              StatusUsuario @default(PENDENTE)
+  statusAlteradoEm    DateTime?
+  statusAlteradoPorId String?
+  ultimoLoginEm       DateTime?
+  criadoEm            DateTime      @default(now())
+  atualizadoEm        DateTime      @updatedAt
+
+  funcoes          UsuarioFuncao[]
+  ajustesPermissao UsuarioPermissaoAjuste[] @relation("AjustesDoUsuario")
+  ajustesCriados   UsuarioPermissaoAjuste[] @relation("AjustesCriadosPor")
+  refreshTokens    RefreshToken[]
+  mensagensEditadas MensagemConfirmacao[]
+
+  @@map("usuarios")
+}
+
+/// Conjunto de permissões que o administrador monta pela tela (o `Papel` do ERP).
+/// `administrador` é de sistema: tem tudo, sempre, e não se edita.
+model Funcao {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  nome         String
+  descricao    String?
+  /// As chaves do catálogo (`CATALOGO_PERMISSOES` no shared). Ignorada no Administrador.
+  permissoes   String[] @default([])
+  /// Inativa: some da escolha e não dá mais permissão a quem a tinha.
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  usuarios UsuarioFuncao[]
+
+  @@map("funcoes")
+}
+
+model UsuarioFuncao {
+  usuarioId String
+  funcaoId  String
+  criadoEm  DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  funcao  Funcao  @relation(fields: [funcaoId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, funcaoId])
+  @@map("usuarios_funcoes")
+}
+
+enum TipoAjustePermissao {
+  CONCEDIDA
+  RETIRADA
+}
+
+/// Permissão ganha ou perdida só por uma pessoa, por cima das funções dela.
+model UsuarioPermissaoAjuste {
+  id          String              @id @default(cuid())
+  usuarioId   String
+  permissao   String
+  tipo        TipoAjustePermissao
+  criadoPorId String?
+  criadoEm    DateTime            @default(now())
+
+  usuario   Usuario  @relation("AjustesDoUsuario", fields: [usuarioId], references: [id], onDelete: Cascade)
+  criadoPor Usuario? @relation("AjustesCriadosPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
+
+  @@unique([usuarioId, permissao])
+  @@map("usuarios_permissoes_ajustes")
+}
+
+/// Convite: a pessoa entra no primeiro login já `ATIVO`, com as funções daqui.
+/// Não manda e-mail — vale quando ela entrar com o Google.
+model Convite {
+  id          String    @id @default(cuid())
+  email       String
+  funcoesSlug String[]  @default([])
+  expiraEm    DateTime
+  aceitoEm    DateTime?
+  canceladoEm DateTime?
+  criadoPorId String?
+  criadoEm    DateTime  @default(now())
+
+  @@index([email])
+  @@map("convites")
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  usuarioId  String
+  tokenHash  String    @unique
+  expiraEm   DateTime
+  revogadoEm DateTime?
+  criadoEm   DateTime  @default(now())
+  userAgent  String?
+  ip         String?
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("refresh_tokens")
+}
+
+// --- Respostas dos formulários do site ----------------------------------------
+
+enum StatusRespostaFormulario {
+  /// A pessoa começou e ainda não enviou (ou desistiu no meio).
+  EM_PREENCHIMENTO
+  CONCLUIDA
+}
+
+enum OrigemRespostaFormulario {
+  /// Gravada pelo site, a cada salvamento automático.
+  SITE
+  /// Trazida da planilha do Google pela importação única (`pnpm importar:planilha`).
+  PLANILHA
+}
+
+/// Uma resposta de formulário do site, a mesma linha que vai para a planilha:
+/// o protocolo é a chave e cada salvamento atualiza a linha.
+model RespostaFormulario {
+  id           String                   @id @default(cuid())
+  protocolo    String                   @unique
+  /// Prefixo do protocolo: COSMMUS, DIAG, COOP.
+  tipo         String
+  /// Nome do formulário, tirado do prefixo — não do que o navegador mandou.
+  formulario   String
+  status       StatusRespostaFormulario @default(EM_PREENCHIMENTO)
+  /// Etapa alcançada, ex.: "7 de 22".
+  etapa        String?
+  /// Pergunta e resposta, na ordem do formulário: `[{ pergunta, resposta }]`.
+  respostas    Json
+  /// Resumo para a lista, tirado das respostas pelos campos de cada formulário.
+  nome         String?
+  email        String?
+  telefone     String?
+  organizacao  String?
+  /// Data e hora do primeiro salvamento, como o site mostrou (fuso de Brasília).
+  dataHoraSite String?
+  origem       OrigemRespostaFormulario @default(SITE)
+  /// Resumo (SHA-256) da chave que o navegador gerou no primeiro salvamento: só
+  /// quem a tem atualiza a resposta. Nulo nas importadas da planilha.
+  chaveHash    String?
+  /// Resumo (HMAC) do IP do primeiro salvamento — só para o limite por IP.
+  ipHash       String?
+  iniciadoEm   DateTime                 @default(now())
+  concluidoEm  DateTime?
+  atualizadoEm DateTime                 @updatedAt
+
+  @@index([tipo, status, iniciadoEm])
+  @@index([iniciadoEm])
+  @@index([ipHash, iniciadoEm])
+  @@map("respostas_formulario")
+}

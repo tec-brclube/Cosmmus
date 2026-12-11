@@ -1,0 +1,11 @@
+# Complementa o .gitignore da raiz (que já cobre .env, credenciais e planilhas).
+node_modules
+dist
+.turbo
+*.tsbuildinfo
+coverage
+
+# Variáveis de ambiente: só o modelo vai para o Git.
+.env
+.env.*
+!.env.example

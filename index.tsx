@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { flushApiOutbox } from './components/formulario/api';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,3 +14,6 @@ root.render(
     <App />
   </React.StrictMode>
 );
+
+// Respostas e confirmações que não chegaram à API numa visita anterior saem agora.
+flushApiOutbox();

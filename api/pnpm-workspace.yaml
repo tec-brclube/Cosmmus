@@ -1,0 +1,25 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  # O `preinstall` do baileys só confere a versão do Node, e o `postinstall` do
+  # protobufjs só serve à CLI dele — nenhum dos dois é preciso (mesma decisão do ERP).
+  baileys: false
+  esbuild: true
+  protobufjs: false
+
+# O baileys declara `sharp` como peer obrigatório, mas só o usa para miniatura de
+# imagem — aqui só sai texto. Opcional evita instalar uma lib nativa de ~20 MB.
+# E importa `long` sem declarar — funciona com npm/yarn por hoisting, quebra no
+# pnpm (que é estrito). Copiado do pnpm-workspace.yaml do ERP.
+packageExtensions:
+  baileys@7.0.0-rc14:
+    dependencies:
+      long: ^5.2.4
+    peerDependenciesMeta:
+      sharp:
+        optional: true

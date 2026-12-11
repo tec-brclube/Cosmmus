@@ -29,3 +29,45 @@ dist-ssr
 .env.txt
 COSMMUS-script-completo*.gs
 *.gs.local
+
+# ── Segredos e dados pessoais ───────────────────────────────────────────────
+# O repositório é público. Nada com senha, chave ou dado de quem preencheu os
+# formulários entra aqui — vale para a raiz e para api/.
+
+# Variáveis de ambiente: só os modelos (.env.example) vão para o Git.
+.env
+.env.*
+!.env.example
+
+# Credenciais baixadas (OAuth do Google, contas de serviço, certificados).
+client_secret*.json
+credentials*.json
+service-account*.json
+*-sa.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Sessão do WhatsApp em arquivo (a API guarda no Postgres, cifrada; isto é só
+# para o caso de alguém rodar o Baileys com o armazenamento em pasta).
+auth_info*/
+baileys_auth*/
+
+# Planilhas exportadas (respostas dos formulários, importação, CSV da área
+# administrativa) e cópias do banco: têm nome, e-mail e telefone de pessoas.
+*.csv
+*.xlsx
+*.xls
+*.dump
+*.backup
+backup*.sql
+
+# ── Gerados ─────────────────────────────────────────────────────────────────
+.turbo
+*.tsbuildinfo
+coverage
+.vercel
+
+# Configuração pessoal do Claude Code (o launch.json, com os servidores locais, vai).
+.claude/settings.local.json

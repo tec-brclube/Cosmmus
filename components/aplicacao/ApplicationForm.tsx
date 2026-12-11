@@ -14,6 +14,7 @@ const config: FormConfig = {
     sheetName: 'Respostas',
     protocolPrefix: 'COSMMUS',
     sections: formSections,
+    whatsapp: { phoneField: '2.5', nameField: '2.1' },
   },
   draftKey: 'cosmmus:aplicacao:v1',
   fileSlug: 'cosmmus-caracterizacao',

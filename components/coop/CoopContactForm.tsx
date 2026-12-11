@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, MessageCircle } from 'lucide-react';
 import { FormSpec, brazilTimestamp, generateProtocol, saveToSheets } from '../formulario/submit';
 import { FormValues, SectionDef } from '../formulario/types';
+import { requestWhatsappConfirmation } from '../formulario/whatsapp';
 
 /**
  * Formulário de contato da Cosmmus Coop.
@@ -49,6 +50,7 @@ const SPEC: FormSpec = {
   sheetName: 'Cosmmus Coop',
   protocolPrefix: 'COOP',
   sections: SECTIONS,
+  whatsapp: { phoneField: '5', nameField: '1' },
 };
 
 const WHATSAPP_NUMBER = '5511955025629';
@@ -167,6 +169,7 @@ const CoopContactForm: React.FC<CoopContactFormProps> = ({ interest, onInterestC
     });
 
     if (result.ok) {
+      requestWhatsappConfirmation(SPEC.whatsapp, toValues(), newProtocol);
       setStatus('sent');
     } else {
       setStatus('error');

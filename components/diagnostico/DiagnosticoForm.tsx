@@ -15,6 +15,7 @@ const config: FormConfig = {
     sheetName: 'Diagnostico Cosmmus',
     protocolPrefix: 'DIAG',
     sections: formSections,
+    whatsapp: { phoneField: 'C2', nameField: '1' },
   },
   draftKey: 'cosmmus:diagnostico:v1',
   fileSlug: 'cosmmus-diagnostico',
