@@ -33,7 +33,7 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
   async googleCallback(@Req() req: Request & { erroLogin?: string }, @Res() res: Response) {
-    const web = (this.config.get<string>('WEB_BASE_URL') || 'http://localhost:5174').replace(/\/$/, '');
+    const web = (this.config.get<string>('WEB_BASE_URL') || 'http://localhost:5174/admin').replace(/\/$/, '');
     const paraLogin = (erro: string) => res.redirect(`${web}/login?${new URLSearchParams({ erro }).toString()}`);
     if (!req.user) return paraLogin(req.erroLogin ?? 'O login com o Google não foi concluído.');
     try {

@@ -97,6 +97,8 @@ export default function sharePages(): Plugin {
           }
         }
         for (const rule of rewrites) {
+          // Destino em outro servidor (o desafio do certificado, repassado para a VPS) não é arquivo do build.
+          if (/^https?:\/\//.test(rule.destination)) continue;
           if (rule.destination !== '/index.html' && !fs.existsSync(path.join(outDir, rule.destination))) {
             throw new Error(`vercel.json: "${rule.source}" aponta para ${rule.destination}, que o build não gerou.`);
           }

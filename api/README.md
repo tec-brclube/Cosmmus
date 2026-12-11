@@ -145,16 +145,16 @@ Preencha no `.env`:
 pnpm db:up          # Postgres na porta 5434
 pnpm db:deploy      # aplica as migrations
 pnpm db:generate    # client do Prisma
-pnpm dev            # API em http://localhost:3333 e área administrativa em http://localhost:5174
+pnpm dev            # API em http://localhost:3333 e área administrativa em http://localhost:5174/admin
 ```
 
-1. Abra http://localhost:5174 e entre com o Google.
+1. Abra http://localhost:5174/admin e entre com o Google.
 2. Em **WhatsApp**, clique em **Conectar** e, no celular, **WhatsApp → Aparelhos conectados → Conectar um aparelho**.
 3. Em **Enviar mensagem de teste**, escolha o formulário e digite o seu número.
 4. Para mudar o texto, vá em **Mensagens**: a prévia mostra como chega no WhatsApp.
 
 Para testar a partir do site, crie `.env.local` na raiz do projeto com `VITE_API_URL=http://localhost:3333` e
-`VITE_ADMIN_URL=http://localhost:5174`, rode `npm run dev` e preencha um formulário.
+`VITE_ADMIN_URL=http://localhost:5174/admin`, rode `npm run dev` e preencha um formulário.
 ⚠️ Os formulários gravam na **planilha de verdade** mesmo em teste local; para não sujá-la, aponte
 `VITE_SHEETS_ENDPOINT` para uma planilha de teste ([docs/FORMULARIO-SHEETS.md](../docs/FORMULARIO-SHEETS.md)).
 
@@ -171,7 +171,8 @@ pnpm db:migrate  # depois de mudar o schema.prisma
    **APIs e serviços → Tela de consentimento OAuth**, tipo **Interno** (só contas da Cosmmus).
 2. **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**.
 3. Em **URIs de redirecionamento autorizados**, o valor de `GOOGLE_CALLBACK_URL`
-   (`http://localhost:3333/auth/google/callback` no dev; o endereço público da API em produção).
+   (`http://localhost:3333/auth/google/callback` no dev; `https://www.cosmmus.com/api/auth/google/callback` em
+   produção).
 4. Copie o ID e a chave secreta para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
 
 Se a cosmmus.com **não** usa Google Workspace (o e-mail é de outro provedor e a conta Google foi criada com ele),
@@ -206,24 +207,25 @@ horário de Brasília. Na área administrativa, as importadas aparecem como "Imp
 
 ## Produção
 
-A API **não roda na Vercel**: precisa ficar ligada 24h segurando a conexão do WhatsApp. Precisa de um servidor (VPS)
-com Node 22.12+ e Postgres 16, por exemplo o mesmo do ERP.
+A API **não roda na Vercel**: precisa ficar ligada 24h segurando a conexão do WhatsApp. O site, a área
+administrativa e a API ficam juntos numa VPS (a do ERP do BR Clube, com usuário, pasta, banco e processo próprios),
+atrás do mesmo Nginx:
 
-1. `pnpm install --frozen-lockfile`, `.env` com `NODE_ENV=production`, `pnpm db:deploy`, `pnpm db:generate`.
-2. A área administrativa é um site estático. Escolha um jeito:
-   - **Mesmo endereço** (recomendado, ex. `admin.cosmmus.com`): `pnpm build` e o Nginx serve `apps/web/dist` com
-     fallback para `index.html` e repassa `/api/` para a API (`proxy_pass http://127.0.0.1:3333/;`).
-     `GOOGLE_CALLBACK_URL=https://admin.cosmmus.com/api/auth/google/callback`.
-   - **Endereços separados**: `VITE_API_URL=https://<api> pnpm build`; a API aceita a área administrativa pelo
-     `WEB_BASE_URL`. `GOOGLE_CALLBACK_URL=https://<api>/auth/google/callback`.
+```
+www.cosmmus.com/          Nginx: o site (dist/)
+www.cosmmus.com/admin/    Nginx: a área administrativa (api/apps/web/dist)
+www.cosmmus.com/api/      Nginx ──▶ API em 127.0.0.1:3333 (sem o /api)
+```
 
-   Em ambos, `WEB_BASE_URL` é o endereço da área administrativa, e o callback precisa estar cadastrado no Google.
-3. Mantenha a API viva com PM2: `pm2 start "pnpm start" --name cosmmus-api`. **Um processo só** com
-   `WHATSAPP_WEB_ATIVO=true`: duas cópias com a mesma sessão se derrubam (código 440).
-4. **HTTPS** na frente (Nginx ou Caddy): o site é HTTPS e o navegador bloqueia chamada para `http://`.
-5. Na Vercel, cadastre `VITE_API_URL=https://<endereço da API>` e `VITE_ADMIN_URL=https://<área administrativa>` e
-   publique o site de novo.
-6. Entre na área administrativa (com o seu e-mail em `ACESSO_ADMINISTRADORES_INICIAIS`), conecte o celular, faça um
+Instalação, atualização e certificado: [docs/DEPLOY.md](../docs/DEPLOY.md). Em resumo:
+
+1. `.env` com `NODE_ENV=production`, `WEB_BASE_URL=https://www.cosmmus.com/admin`,
+   `GOOGLE_CALLBACK_URL=https://www.cosmmus.com/api/auth/google/callback` (a mesma URI cadastrada no Google) e
+   `API_CORS_ORIGIN=https://www.cosmmus.com,https://cosmmus.com`.
+2. `deploy/atualizar.sh` monta o site com `VITE_API_URL=/api` e `VITE_ADMIN_URL=/admin`, instala e monta a API e a
+   área administrativa, aplica as migrations e sobe a API no PM2. **Um processo só** com `WHATSAPP_WEB_ATIVO=true`:
+   duas cópias com a mesma sessão se derrubam (código 440).
+3. Entre na área administrativa (com o seu e-mail em `ACESSO_ADMINISTRADORES_INICIAIS`), conecte o celular, faça um
    envio de teste e importe as respostas antigas da planilha.
 
 **Cuidados de operação** (os mesmos do ERP):

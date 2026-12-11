@@ -1,6 +1,8 @@
 import type { Me, TokenPair } from '@cosmmus/shared';
 import { tokenStore } from '../auth/token-store';
 
+// Padrão: /api, no mesmo endereço (cosmmus.com/api; o Nginx, ou o Vite no dev, repassa
+// para a API sem o prefixo).
 export const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 /** Para onde o botão "Entrar com o Google" leva: a API redireciona para o Google. */

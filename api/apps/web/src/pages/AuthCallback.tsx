@@ -17,7 +17,8 @@ export function AuthCallbackPage() {
       return;
     }
     tokenStore.set(access, refresh);
-    window.history.replaceState(null, '', '/');
+    // Tira os tokens da barra de endereço (o caminho já traz o /admin).
+    window.history.replaceState(null, '', window.location.pathname);
     let destino = '/';
     try {
       const d = sessionStorage.getItem('cosmmus.destino');

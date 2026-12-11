@@ -9,6 +9,10 @@
   ],
   "rewrites": [
     {
+      "source": "/.well-known/acme-challenge/:token",
+      "destination": "http://109.123.254.241/.well-known/acme-challenge/:token"
+    },
+    {
       "source": "/sobre",
       "destination": "/sobre/index.html"
     },
