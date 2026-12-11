@@ -25,6 +25,7 @@ import {
   SaveOptions,
   saveToSheets,
 } from './submit';
+import { requestWhatsappConfirmation } from './whatsapp';
 
 /** Conteúdo da tela de abertura. Só o texto muda de um formulário para outro. */
 export interface IntroConfig {
@@ -372,6 +373,9 @@ const FormRunner: React.FC<{ config: FormConfig }> = ({ config }) => {
         };
 
     if (result.ok) {
+      if (identityRef.current) {
+        requestWhatsappConfirmation(spec.whatsapp, latestRef.current.values, identityRef.current.protocol);
+      }
       try {
         window.localStorage.removeItem(draftKey);
       } catch {

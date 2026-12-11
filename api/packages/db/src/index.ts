@@ -1,0 +1,20 @@
+export { PrismaClient, Prisma } from '@prisma/client';
+export type {
+  ConexaoWhatsappWeb,
+  ChaveWhatsappWeb,
+  EnvioConfirmacao,
+  StatusConexaoWhatsappWeb,
+  StatusEnvioConfirmacao,
+  OrigemEnvioConfirmacao,
+  Usuario,
+  StatusUsuario,
+  Funcao,
+  UsuarioFuncao,
+  UsuarioPermissaoAjuste,
+  TipoAjustePermissao,
+  Convite,
+  RefreshToken,
+  RespostaFormulario,
+  StatusRespostaFormulario,
+  OrigemRespostaFormulario,
+} from '@prisma/client';

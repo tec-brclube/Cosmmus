@@ -8,6 +8,8 @@ import {
   collectFields,
   OTHER_SUFFIX,
 } from './types';
+import { WhatsappFields } from './whatsapp';
+import { beaconToApi, keyForProtocol, sendToApi } from './api';
 
 /**
  * Endpoint do Google Apps Script (implantado como aplicativo da web) que grava
@@ -41,6 +43,11 @@ export interface FormSpec {
   /** Prefixo do protocolo, ex.: 'COSMMUS' gera COSMMUS-20260825-A1B2. */
   protocolPrefix: string;
   sections: SectionDef[];
+  /**
+   * Campos de telefone e nome usados na confirmação por WhatsApp
+   * (api/). Sem isto, o formulário não manda confirmação.
+   */
+  whatsapp?: WhatsappFields;
 }
 
 /** Protocolo legível para o cliente e chave que identifica a linha na planilha. */
@@ -88,6 +95,12 @@ const buildPayload = (spec: FormSpec, values: FormValues, options: SaveOptions) 
   };
 };
 
+/** O corpo da planilha mais a chave deste navegador para o protocolo (veja api.ts). */
+const apiPayload = (spec: FormSpec, values: FormValues, options: SaveOptions) => ({
+  ...buildPayload(spec, values, options),
+  chave: keyForProtocol(options.protocol),
+});
+
 /**
  * Grava (ou atualiza) a linha do protocolo na planilha.
  *
@@ -102,6 +115,10 @@ export const saveToSheets = async (
   values: FormValues,
   options: SaveOptions,
 ): Promise<SubmitResult> => {
+  // A mesma linha vai também para a API (área administrativa), sem esperar. Se a
+  // API estiver fora do ar, fica guardada e sai depois (veja api.ts).
+  sendToApi('/formularios/respostas', apiPayload(spec, values, options), `respostas:${options.protocol}`);
+
   if (!hasEndpoint()) {
     return { ok: false, error: 'Endpoint de envio não configurado (VITE_SHEETS_ENDPOINT).' };
   }
@@ -138,6 +155,7 @@ export const saveToSheets = async (
  * morrer, mas não permite ler a resposta — serve apenas como rede de segurança.
  */
 export const saveOnExit = (spec: FormSpec, values: FormValues, options: SaveOptions): void => {
+  beaconToApi('/formularios/respostas', apiPayload(spec, values, options), `respostas:${options.protocol}`);
   if (!hasEndpoint() || typeof navigator.sendBeacon !== 'function') return;
   try {
     const blob = new Blob([JSON.stringify(buildPayload(spec, values, options))], {

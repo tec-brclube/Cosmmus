@@ -1,8 +1,11 @@
 import React from 'react';
-import { Facebook, Instagram, Linkedin } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, LockKeyhole } from 'lucide-react';
 import { ViewState } from '../types';
 import { Logo } from './Logo';
 import { pathFromView, isPlainLeftClick } from '../routes';
+
+/** Área administrativa (api/apps/web). Sem o endereço, o botão não aparece. */
+const ADMIN_URL = ((import.meta.env.VITE_ADMIN_URL as string | undefined) || '').replace(/\/$/, '');
 
 interface FooterProps {
   onViewChange: (view: ViewState) => void;
@@ -90,9 +93,18 @@ const Footer: React.FC<FooterProps> = ({ onViewChange }) => {
 
         <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-white/70">
           <p>&copy; {new Date().getFullYear()} COSMMUS Business. Todos os direitos reservados.</p>
-          <div className="flex space-x-8 mt-4 md:mt-0 items-center">
+          <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 mt-4 md:mt-0 items-center">
             <a href="#" className="hover:text-white transition-colors">Política de Privacidade</a>
             <a href="#" className="hover:text-white transition-colors">Termos de Uso</a>
+            {ADMIN_URL && (
+              <a
+                href={ADMIN_URL}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-semibold text-white/80 hover:border-brand-cyan hover:text-brand-cyan transition-colors"
+              >
+                <LockKeyhole size={14} aria-hidden="true" />
+                Área administrativa
+              </a>
+            )}
           </div>
         </div>
       </div>

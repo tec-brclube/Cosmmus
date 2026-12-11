@@ -4,15 +4,49 @@
     {
       "name": "cosmmus-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "cosmmus-dev-3010",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "3010", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3010",
+        "--strictPort"
+      ],
       "port": 3010,
       "autoPort": false
+    },
+    {
+      "name": "cosmmus-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "api",
+        "--filter",
+        "@cosmmus/api",
+        "dev"
+      ],
+      "port": 3333
+    },
+    {
+      "name": "cosmmus-admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "api",
+        "--filter",
+        "@cosmmus/web",
+        "dev"
+      ],
+      "port": 5174
     }
   ]
 }

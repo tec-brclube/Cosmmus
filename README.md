@@ -32,6 +32,8 @@ O site sobe em http://localhost:3000
 | Variável | Obrigatória | Para que serve |
 | --- | --- | --- |
 | `VITE_SHEETS_ENDPOINT` | Não | Sobrescreve a planilha que recebe o formulário `/aplicacaocosmmus`. O endereço padrão fica no código (`DEFAULT_ENDPOINT` em `components/aplicacao/submit.ts`); use a variável apenas para apontar para outra planilha em testes. Veja [docs/FORMULARIO-SHEETS.md](docs/FORMULARIO-SHEETS.md) |
+| `VITE_API_URL` | Não | Endereço da API da Cosmmus, que guarda as respostas dos formulários para a área administrativa e manda a confirmação por WhatsApp. Vazio = só a planilha recebe, sem confirmação. Veja [api/README.md](api/README.md) |
+| `VITE_ADMIN_URL` | Não | Endereço da área administrativa. Preenchida, o rodapé mostra o botão **Área administrativa** |
 | `GEMINI_API_KEY` | Não | Chave da API do Gemini |
 
 > `.env.local` **não** vai para o Git. Em produção, cadastre as mesmas variáveis no painel da hospedagem.
@@ -42,6 +44,10 @@ O site sobe em http://localhost:3000
 | --- | --- |
 | `/` | Site institucional (início, sobre, áreas de atuação, metodologia, cases, conteúdos, contato) |
 | `/aplicacaocosmmus` | Formulário de Caracterização Organizacional — Gestão de Riscos Psicossociais e Saúde no Trabalho (22 etapas, tema claro, respostas gravadas no Google Sheets) |
+
+## API e área administrativa
+
+A pasta [`api/`](api/README.md) é um serviço à parte (não roda na Vercel) que guarda as respostas de todos os formulários, tem a área administrativa (login com o Google só para e-mails @cosmmus.com, controle de acesso por funções e permissões, e as respostas dos formulários) e conecta um celular por QR code para mandar uma mensagem de confirmação a quem conclui um formulário. Segue a stack e os padrões do ERP do BR Clube (pnpm + Turborepo, NestJS, Prisma + PostgreSQL, Zod, Vitest) e usa o Baileys, a mesma API não oficial de WhatsApp.
 
 ## Deploy na Vercel
 

@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-paper-bg text-paper-ink font-sans;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-paper-accent ring-offset-2;
+  }
+}
+
+/** A faixa de cor da marca (roxo → rosa → ciano). */
+.faixa-marca {
+  background: linear-gradient(90deg, #8b00ff, #d900ff 55%, #00ffff);
+}
+
+@media print {
+  .nao-imprimir {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

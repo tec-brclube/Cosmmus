@@ -1,0 +1,4 @@
+# A pasta api/ é a API (NestJS) e a área administrativa, que rodam num
+# servidor próprio, não na Vercel. Sem esta linha, a Vercel trataria os arquivos
+# de api/ como funções serverless e tentaria publicá-los junto com o site.
+/api

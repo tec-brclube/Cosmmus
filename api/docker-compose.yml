@@ -1,0 +1,23 @@
+# Postgres de desenvolvimento. Porta 5434 por padrão: a 5432 colide com
+# instalações nativas e a 5433 é a do ERP do BR Clube nesta máquina.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cosmmus-whatsapp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cosmmus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cosmmus}
+      POSTGRES_DB: ${POSTGRES_DB:-cosmmus_whatsapp}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cosmmus} -d ${POSTGRES_DB:-cosmmus_whatsapp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
