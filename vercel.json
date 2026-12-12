@@ -55,6 +55,10 @@
     {
       "source": "/coop",
       "destination": "/coop/index.html"
+    },
+    {
+      "source": "/seminario-2027",
+      "destination": "/seminario-2027/index.html"
     }
   ],
   "headers": [
